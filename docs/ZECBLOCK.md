@@ -1,0 +1,21 @@
+# ZecBlock 收录材料草稿
+
+未发送。限时验证结束后已恢复旧版，候选证明接口未常驻。待正式部署后重新采集当前证据，再申请收录。
+
+| 项目 | 拟提交内容 |
+| --- | --- |
+| 主机与角色 | tee.zknoir.com，Zero Indexer Shim，broadcast-only |
+| 网络 | 待运营方确认主网或测试网 |
+| 接口 | POST https://tee.zknoir.com/attestation，HTTPS 443，本次维护窗口内由运营方运行固定观察器，公网 IPv4、TLS、证明及候选 PCR 检查通过 |
+| 协议 | 32 字节标准 Base64 nonce。响应仅 document。签名中 tls.mode 为 tls，tls.domain 为实际域名，tls.certfp 为叶 DER 的 SHA-256 |
+| 上游 | [ShieldedLabs 29192de](https://github.com/ShieldedLabs/zero-indexer/tree/29192deab896fb36175f2da1163ccc61f7e31ef5) |
+| 部署源码与固定提交 | [NoirWallet/zero-indexer-shim-nitro](https://github.com/NoirWallet/zero-indexer-shim-nitro)，配置 `config/production.json`。待公布可公开访问的 40 位发布提交和认证发布记录 |
+| 测量与基线 | 待附生产 release.json、EIF SHA-256、两次 describe.json、comparison.json、inputs.json 和独立构建日志。不得提交实验值 |
+| Hub 复核 | 旧 EIF 和新候选静态配置均为 `100.22.84.100:443`，TLS 名 `hub.zcash.caution.co`。该 Hub 为现有交易目的地，证明由 Shim 内部 NSM 生成。核对配置、实际可达性和 Hub 自身证明时分别记录 |
+| 验证记录 | 运营方限时试运行摘要（本地 `out/evidence/nitro-trial.json`） 记录两次新挑战、重放拒绝和原版观察器验证。release 为 unconfirmed。待附正式发布的带时刻记录与独立复现证明 |
+
+观察器固定在 [Kenbak/zecblock cb8c4b9](https://github.com/Kenbak/zecblock/blob/cb8c4b9a3a525be1d5e435825b331660eefeda41/server/lib/attestation-verifier.mjs)，验证库标识为 `cipherscan-nitro-v1:ba0d0c57de673c8576c91a8730775a87575f5c10`。安装和基线参考 [ATTESTATIONS.md](https://github.com/Kenbak/zecblock/blob/cb8c4b9a3a525be1d5e435825b331660eefeda41/server/deploy/ATTESTATIONS.md)。
+
+建议维护者从经审查提交检出代码，按 [操作手册](OPERATIONS.md) 在独立主机运行 `scripts/reproduce.sh "$TRACKED_CONFIG" out/independent`，核对三项 PCR 与已签名发布记录，再使用 `scripts/zecblock.sh https://tee.zknoir.com/attestation release.json` 检查线上应答。脚本仅以 published 身份传入基线。应将 referenceUrl 指向可长期访问、可审计的认证发布记录。
+
+现有监控方的独立重建流程使用 Caution 工具链。本仓库采用自建 EIF，需要监控维护者接入或手工审查独立构建流程。published_match 表示匹配发布方基线。reproduced_match 要求监控方审核独立重建结果并设置对应权限。正式收录还需他们更新注册表。探测仅覆盖该次连接，不能外推到每次钱包调用。

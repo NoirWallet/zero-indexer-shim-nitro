@@ -1,0 +1,9 @@
+{
+  "stage": "production",
+  "domain": "tee.zknoir.com",
+  "listen": "0.0.0.0:8080",
+  "hub": "",
+  "hubTls": "",
+  "backend": "",
+  "backendTls": ""
+}

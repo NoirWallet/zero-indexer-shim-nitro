@@ -1,0 +1,20 @@
+[Unit]
+Description=Isolated Noir Nitro candidate
+After=network-online.target nitro-enclaves-allocator.service
+Requires=nitro-enclaves-allocator.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/noir-nitro/current
+RuntimeDirectory=noir-nitro
+RuntimeDirectoryMode=0700
+UMask=0077
+ExecStart=/bin/bash ./host.sh
+TimeoutStopSec=45
+KillMode=mixed
+Restart=no
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

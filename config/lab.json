@@ -1,0 +1,8 @@
+{
+  "stage": "lab",
+  "domain": "shim.noir.invalid",
+  "hub": "192.0.2.10:443",
+  "hubTls": "hub.noir.invalid",
+  "backend": "192.0.2.20:443",
+  "backendTls": "backend.noir.invalid"
+}

@@ -1,0 +1,388 @@
+diff --git a/shim/Cargo.lock b/shim/Cargo.lock
+index f27301f..138e093 100644
+--- a/shim/Cargo.lock
++++ b/shim/Cargo.lock
+@@ -533,6 +533,20 @@ dependencies = [
+  "pkg-config",
+ ]
+ 
++[[package]]
++name = "aws-nitro-enclaves-nsm-api"
++version = "0.5.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "986ca4c3a91a67cadc5ae92b3dfe9de373c2b432bb2288eed90203343e9f47c4"
++dependencies = [
++ "libc",
++ "log",
++ "nix",
++ "serde",
++ "serde_bytes",
++ "serde_cbor",
++]
++
+ [[package]]
+ name = "axum"
+ version = "0.8.9"
+@@ -2771,6 +2785,12 @@ dependencies = [
+  "tracing",
+ ]
+ 
++[[package]]
++name = "half"
++version = "1.8.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1b43ede17f21864e81be2fa654110bf1e793774238d86ef8555c37e6519c0403"
++
+ [[package]]
+ name = "halo2_gadgets"
+ version = "0.6.0"
+@@ -7482,6 +7502,16 @@ dependencies = [
+  "serde_core",
+ ]
+ 
++[[package]]
++name = "serde_cbor"
++version = "0.11.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2bef2ebfde456fb76bbcf9f59315333decc4fda0b2b44b420243c11e0f5ec1f5"
++dependencies = [
++ "half",
++ "serde",
++]
++
+ [[package]]
+ name = "serde_core"
+ version = "1.0.229"
+@@ -10229,6 +10259,7 @@ dependencies = [
+ name = "zero-indexer-shim"
+ version = "0.1.0"
+ dependencies = [
++ "aws-nitro-enclaves-nsm-api",
+  "base64 0.22.1",
+  "bytes",
+  "clap",
+@@ -10252,6 +10283,7 @@ dependencies = [
+  "rustls-pki-types",
+  "serde",
+  "serde_json",
++ "sha2 0.10.9",
+  "tokio",
+  "tokio-rustls 0.26.4",
+  "tokio-stream",
+diff --git a/shim/Cargo.toml b/shim/Cargo.toml
+index 3269883..fa396fa 100644
+--- a/shim/Cargo.toml
++++ b/shim/Cargo.toml
+@@ -45,6 +45,9 @@ mixnet-localnet = ["mixnet-driver", "dep:nym-topology"]
+ too_many_arguments = "allow"
+ 
+ [dependencies]
++base64 = "0.22"
++sha2 = "0.10"
++
+ # The real Zcash parser, pinned to the exact crates.io release. The default
+ # feature set is empty and V6/Ironwood support is unconditional in this release.
+ zebra-chain = "=15.0.0"
+@@ -130,6 +133,9 @@ ed25519-zebra-4 = { package = "ed25519-zebra", version = "4", default-features =
+ # local mixnet instead of the default network. Never in the production driver.
+ nym-topology = { git = "https://github.com/nymtech/nym", tag = "nym-binaries-v2026.15-bydgoszcz", features = ["persistence"], optional = true }
+ 
++[target.'cfg(target_os = "linux")'.dependencies]
++aws-nitro-enclaves-nsm-api = "=0.5.2"
++
+ [dev-dependencies]
+ # test-util only: `pause`/`advance` let the client-lifecycle tests drive a
+ # rotation schedule in microseconds instead of waiting out real minutes.
+@@ -145,9 +151,6 @@ zebra-chain = { version = "=15.0.0", features = ["proptest-impl"] }
+ orchard = "0.16"
+ zcash_protocol = "0.11"
+ hex = "0.4"
+-# Encodes and decodes grpc-web-text bodies in tests/grpc_web.rs. Already in the
+-# tree through tonic-web.
+-base64 = "0.22"
+ 
+ # A REAL gRPC stack on both ends of the shim for tests/grpc_transparency.rs: a
+ # tonic server standing in for lightwalletd or Zaino, and a tonic client
+diff --git a/shim/src/config.rs b/shim/src/config.rs
+index 3f41af7..83405b4 100644
+--- a/shim/src/config.rs
++++ b/shim/src/config.rs
+@@ -243,6 +243,10 @@ pub struct Config {
+     )]
+     pub caution_attestation: bool,
+ 
++    /// Generate per-connection Nitro evidence locally. Requires in-process TLS.
++    #[arg(long, env = "ZIS_NITRO_ATTESTATION", action = clap::ArgAction::Set, default_value_t = false)]
++    pub nitro_attestation: bool,
++
+     /// Address the `/attestation` relay dials when `--caution-attestation` is on.
+     /// Defaults to bootproofd's fixed enclave loopback port; overridable only so
+     /// the internal port is not hardcoded in the proxy. Ignored when the relay
+@@ -313,6 +317,23 @@ impl std::fmt::Display for ConfigError {
+ impl std::error::Error for ConfigError {}
+ 
+ impl Config {
++    pub fn check_attestation(&self) -> Result<(), &'static str> {
++        if self.nitro_attestation {
++            if self.caution_attestation {
++                return Err("native Nitro and the Caution relay are mutually exclusive");
++            }
++            let domain = self.tls_domain.as_deref().unwrap_or("");
++            if !matches!(
++                rustls_pki_types::ServerName::try_from(domain),
++                Ok(rustls_pki_types::ServerName::DnsName(_))
++            ) || domain != domain.to_ascii_lowercase()
++            {
++                return Err("native Nitro requires a lowercase TLS domain");
++            }
++        }
++        Ok(())
++    }
++
+     /// Resolve the configured transport, rejecting anything ambiguous.
+     pub fn hub_selection(&self) -> Result<HubSelection, ConfigError> {
+         // Empty entries are dropped, not diagnosed. `ZIS_HUB_NYM=` reaches
+diff --git a/shim/src/lib.rs b/shim/src/lib.rs
+index dbfc927..648430f 100644
+--- a/shim/src/lib.rs
++++ b/shim/src/lib.rs
+@@ -39,6 +39,7 @@
+ 
+ #![forbid(unsafe_code)]
+ 
++mod attestation;
+ pub mod classify;
+ pub mod config;
+ pub mod hub;
+diff --git a/shim/src/main.rs b/shim/src/main.rs
+index ad42474..68d4491 100644
+--- a/shim/src/main.rs
++++ b/shim/src/main.rs
+@@ -19,6 +19,8 @@ use zero_indexer_shim::BoxError;
+ #[tokio::main]
+ async fn main() -> Result<(), BoxError> {
+     tls::install_crypto_provider()?;
++    let config = Config::parse();
++    config.check_attestation()?;
+ 
+     // `info` deliberately does NOT include the per-request `zis::proxy` line:
+     // that line names the method each wallet called, which is a metadata source
+@@ -26,13 +28,14 @@ async fn main() -> Result<(), BoxError> {
+     // file on the operator's box. `RUST_LOG=zis::proxy=debug,info` turns it on
+     // when someone is debugging or demoing. `zis::classify` stays at info.
+     tracing_subscriber::fmt()
+-        .with_env_filter(
+-            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
+-        )
++        .with_env_filter(if config.nitro_attestation {
++            // Keep the upstream per-address and per-RPC diagnostics off.
++            "off,zero_indexer_shim::attestation=warn".into()
++        } else {
++            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into())
++        })
+         .init();
+ 
+-    let config = Config::parse();
+-
+     // Built before binding, so a malformed TLS name is a startup failure the
+     // operator sees rather than a per-request one they have to infer.
+     let backend_tls = match config.backend_tls.as_deref() {
+@@ -48,8 +51,13 @@ async fn main() -> Result<(), BoxError> {
+         .tls_domain
+         .as_deref()
+         .map(|domain| {
+-            ServerTls::start(domain, config.tls_email.as_deref(), config.tls_production)
+-                .map(Arc::new)
++            ServerTls::start(
++                domain,
++                config.tls_email.as_deref(),
++                config.tls_production,
++                config.nitro_attestation,
++            )
++            .map(Arc::new)
+         })
+         .transpose()?;
+ 
+@@ -188,6 +196,8 @@ async fn main() -> Result<(), BoxError> {
+             bootproofd = %caution.bootproofd_addr,
+             "Caution control-plane paths owned by the shim (/attestation relayed, /health local)"
+         );
++    } else if config.nitro_attestation {
++        tracing::info!("native Nitro attestation enabled");
+     } else if config.broadcast_only {
+         tracing::warn!(
+             "Caution attestation relay DISABLED: /attestation and \
+diff --git a/shim/src/proxy.rs b/shim/src/proxy.rs
+index 58ac2b2..9223a9e 100644
+--- a/shim/src/proxy.rs
++++ b/shim/src/proxy.rs
+@@ -662,6 +662,7 @@ where
+                         None => {
+                             serve_connection(
+                                 stream,
++                                None,
+                                 peer,
+                                 backend,
+                                 diversion,
+@@ -677,9 +678,16 @@ where
+                             // A TLS-ALPN-01 validation, already answered and
+                             // closed by the acceptor. Not wallet traffic.
+                             Ok(None) => {}
+-                            Ok(Some(stream)) => {
++                            Ok(Some((stream, binding))) => {
++                                if let Some(tls) = &binding {
++                                    if stream.get_ref().1.alpn_protocol() != Some(b"h2") {
++                                        crate::attestation::http1(stream, tls.clone(), relays).await;
++                                        return;
++                                    }
++                                }
+                                 serve_connection(
+                                     stream,
++                                    binding,
+                                     peer,
+                                     backend,
+                                     diversion,
+@@ -737,6 +745,7 @@ fn is_fd_exhaustion(err: &std::io::Error) -> bool {
+ /// Serve one inbound client connection.
+ async fn serve_connection<IO>(
+     stream: IO,
++    binding: Option<crate::attestation::Binding>,
+     peer: SocketAddr,
+     backend: Backend,
+     diversion: Option<Arc<intercept::Diversion>>,
+@@ -757,6 +766,7 @@ async fn serve_connection<IO>(
+     // dropping the TCP connection on the floor.
+     let pool = Arc::new(UpstreamPool::new(backend));
+ 
++    let slots = relays.clone();
+     let handler = tower::service_fn(move |req: Request<InboundBody>| {
+         let pool = pool.clone();
+         let diversion = diversion.clone();
+@@ -817,7 +827,20 @@ async fn serve_connection<IO>(
+         })
+         .layer(GrpcWebLayer::new())
+         .service(handler);
+-    let service = TowerToHyperService::new(service);
++    // Claim this route BEFORE CORS, gRPC-Web decoding and broadcast filtering.
++    let wallet = TowerToHyperService::new(service);
++    type Reply =
++        std::pin::Pin<Box<dyn Future<Output = Result<Response<InboundBody>, Infallible>> + Send>>;
++    let service = hyper::service::service_fn(move |req: Request<Incoming>| -> Reply {
++        use hyper::service::Service;
++        if let Some(binding) = &binding {
++            if req.uri().path() == CAUTION_ATTESTATION {
++                let fut = crate::attestation::handle(req, binding.clone(), slots.clone());
++                return Box::pin(async move { Ok(fut.await) });
++            }
++        }
++        Box::pin(wallet.call(req))
++    });
+ 
+     // Boxed as `dyn Future + Send` here, where every type is concrete: left to
+     // the spawn site, rustc's higher-ranked Send check over the layered service
+diff --git a/shim/src/tls.rs b/shim/src/tls.rs
+index 438207e..f7d4676 100644
+--- a/shim/src/tls.rs
++++ b/shim/src/tls.rs
+@@ -52,8 +52,7 @@ use tokio_rustls::{LazyConfigAcceptor, TlsConnector};
+ 
+ use crate::BoxError;
+ 
+-/// ALPN for gRPC. HTTP/2 only: the shim has no HTTP/1.1 path, so offering
+-/// `http/1.1` here would advertise a protocol it cannot then speak.
++/// gRPC stays h2-only. Native attestation also accepts HTTP/1.1.
+ const ALPN_H2: &[u8] = b"h2";
+ 
+ /// ALPN for the hub hop, which is a plain HTTP/1.1 POST rather than gRPC. See
+@@ -123,6 +122,7 @@ pub struct ServerTls {
+     /// wallet traffic must never be served with it.
+     challenge: Arc<ServerConfig>,
+     domain: String,
++    nitro: bool,
+ }
+ 
+ impl ServerTls {
+@@ -138,6 +138,7 @@ impl ServerTls {
+         domain: &str,
+         contact_email: Option<&str>,
+         production: bool,
++        nitro: bool,
+     ) -> Result<Self, BoxError> {
+         // Threaded through by hand rather than left to the process default:
+         // the mixnet build enables both `ring` and `aws_lc_rs` on the same
+@@ -187,6 +188,7 @@ impl ServerTls {
+             serving: Arc::new(serving_config(resolver)),
+             challenge,
+             domain: domain.to_owned(),
++            nitro,
+         })
+     }
+ 
+@@ -199,10 +201,16 @@ impl ServerTls {
+     /// Returns `Ok(None)` when the connection was a TLS-ALPN-01 challenge from
+     /// the ACME server rather than a client. Those are not wallet traffic and
+     /// must not be handed to the proxy; the acceptor has already answered them.
+-    pub async fn accept<IO>(
++    pub(crate) async fn accept<IO>(
+         &self,
+         io: IO,
+-    ) -> Result<Option<tokio_rustls::server::TlsStream<IO>>, BoxError>
++    ) -> Result<
++        Option<(
++            tokio_rustls::server::TlsStream<IO>,
++            Option<crate::attestation::Binding>,
++        )>,
++        BoxError,
++    >
+     where
+         IO: AsyncRead + AsyncWrite + Unpin,
+     {
+@@ -222,7 +230,39 @@ impl ServerTls {
+             return Ok(None);
+         }
+ 
+-        Ok(Some(start.into_stream(self.serving.clone()).await?))
++        if !self.nitro {
++            return Ok(Some((start.into_stream(self.serving.clone()).await?, None)));
++        }
++        // Freeze exactly one ACME selection for this handshake. Renewal can
++        // replace the shared resolver's key while this connection stays alive.
++        let key = self
++            .serving
++            .cert_resolver
++            .resolve(start.client_hello())
++            .ok_or("no serving certificate")?;
++        let leaf = key.cert.first().ok_or("no serving leaf")?;
++        let binding = crate::attestation::Binding::new(&self.domain, leaf.as_ref());
++        #[cfg(test)]
++        let binding = {
++            let mut binding = binding;
++            binding.mock = Some(|nonce, data| {
++                if nonce == [0; 32] {
++                    return None;
++                }
++                Some([nonce.as_slice(), data].concat())
++            });
++            binding
++        };
++        let mut config = (*self.serving).clone();
++        config.cert_resolver = Arc::new(rustls::sign::SingleCertAndKey::from(key));
++        config.send_tls13_tickets = 0;
++        config.session_storage = Arc::new(rustls::server::NoServerSessionStorage {});
++        config.alpn_protocols.push(ALPN_HTTP11.to_vec());
++        let stream = start.into_stream(Arc::new(config)).await?;
++        if stream.get_ref().1.handshake_kind() == Some(rustls::HandshakeKind::Resumed) {
++            return Err("resumption not permitted".into());
++        }
++        Ok(Some((stream, Some(binding))))
+     }
+ }
+ 
+@@ -655,3 +695,7 @@ mod tests {
+         assert_eq!(conn.protocol_version(), Some(ProtocolVersion::TLSv1_3));
+     }
+ }
++
++#[cfg(test)]
++#[path = "attestation_tls_test.rs"]
++mod attestation_tls_test;

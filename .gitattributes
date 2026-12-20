@@ -1,0 +1,4 @@
+# Keep the measured sources stable across checkouts.
+* text=auto eol=lf
+# A blank context line in a unified diff consists of a single space.
+*.patch text eol=lf whitespace=-blank-at-eol

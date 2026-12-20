@@ -1,0 +1,9 @@
+{
+  "stage": "production",
+  "domain": "tee.zknoir.com",
+  "listen": "0.0.0.0:8080",
+  "hub": "100.22.84.100:443",
+  "hubTls": "hub.zcash.caution.co",
+  "backend": "199.170.132.107:443",
+  "backendTls": "na-jfk.metal.zec.rocks"
+}

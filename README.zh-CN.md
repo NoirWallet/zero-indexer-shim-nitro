@@ -1,0 +1,54 @@
+# Noir Zero Indexer Shim 独立证明
+
+[English](README.md)
+
+目标入口为 `https://tee.zknoir.com/attestation`。当前实现使用 [ShieldedLabs v0.2.0](https://github.com/ShieldedLabs/zero-indexer/tree/29192deab896fb36175f2da1163ccc61f7e31ef5) 的固定提交、[补丁](patches/noir.patch)和 [Rust 模块](shim/src/attestation.rs)。无需 Caution 账户、bootproofd、第二个 TLS 端点或付费 API。
+
+**真实 Nitro 限时试运行和提前回滚均通过。生产已恢复旧版，原生证明候选尚未正式发布。** [config/production.json](config/production.json) 沿用运营方从现有 EIF 提取的 Hub、后端、域名和 8080 监听端口。公网 443 由 gvproxy 透传到 Enclave 内的 rustls。证明不使用 Caution 服务，交易仍按原有策略发往 hub.zcash.caution.co。试运行由运营方在自己的 EC2 上执行，Mac 端两次挑战、重放拒绝和 ZecBlock 观察器验证通过。公开版本状态仍为 unconfirmed，详见验收报告。
+
+`out/production-candidate/` 是按生产静态配置离线生成的候选，启动后具备访问真实业务端点和生产 ACME 的能力。单次维护命令不可重复执行，不要用该镜像模拟钱包交易。实验专用的 `config/lab.json` 使用保留地址和 `.invalid`，原实验产物在 `out/candidate/`。隔离实机验证应另用测试域名和测试路由构建。
+
+- [实测结果和哈希](docs/RESULTS.md) · [文件清单](docs/FILES.md)
+- [构建、发布、实机验收和回滚](docs/OPERATIONS.md) · [ZecBlock 对接草稿](docs/ZECBLOCK.md)
+
+## 第三方验证
+
+使用 Node.js 22.23.4+ 或 24 和 OpenSSL 3。独立工具无 npm 依赖，无需 AWS、钱包、服务器权限或上传凭据。先通过已认证的源码发布渠道取得可信的 `release.json`。在获得授权并完成相应部署后运行。
+
+```bash
+scripts/verify.sh --url https://tee.zknoir.com/attestation --baseline release.json --json
+```
+
+省略 `--baseline` 可诊断证据和 TLS，缺少版本基线时仍退出非零。接受小写 DNS 名的标准 HTTPS 443 路径。每次从系统随机源读取 32 字节，使用新的 TLS 1.3 连接，正常验证域名和证书。15 秒网络截止时间包含 DNS、握手和读取。响应最多 64 KiB，拒绝重定向。在同一响应 socket 读取服务端叶证书 DER。解析器来自固定 ZecBlock 提交的 MIT 版 tee-attestation-js，校验 COSE_Sign1 的原始受签字节和 nonce。另用 OpenSSL 3 仅以固定 Nitro G1 商用区根验证路径、CA 约束和时间。根的 DER SHA-256 已与 [AWS 公布的指纹](https://docs.aws.amazon.com/enclaves/latest/user/verify-root.html) 核对。
+
+| 输出 | 通过条件 |
+| --- | --- |
+| evidence | verified。证书链、签名、nonce、SHA384 和三个非零 48 字节 PCR 合格，时间位于当前时刻前 300 秒至后 30 秒之间 |
+| tlsBinding | matched。签名内 mode、domain、certfp 与 tls、请求域名、本次 socket 证书 SHA-256 一致 |
+| release | published_match。PCR0、1、2 与同一份本地基线一致。缺基线为 unconfirmed，有差异为 mismatch |
+| reason | 通过时为空。任一检查失败或缺基线均退出非零 |
+
+不采信在线 PCR、manifest 或其链接。工具不会自行把 published_match 改成 reproduced_match。证书绑定证明的是该次被挑战连接使用的证书与所测代码的关系。它无法证明其他客户端连接、Hub 运行状态或某笔交易实际路径。
+
+## 实现边界
+
+1. 保留 rustls 1.3、aws-lc-rs 混合密钥交换偏好、rustls-acme 的内存密钥、自动续签和独立 TLS-ALPN-01 分支。原生开关默认关闭，启用须设置有效 TLS 域名并关闭默认开启的旧 relay。旧 relay 代码保留供上游配置使用。
+2. 真实 ACME resolver 在 ClientHello 阶段只选一次。握手使用固定的同一 CertifiedKey，禁止该入口会话恢复和票据，连接持有叶证书摘要。续签后旧连接仍绑定旧证书。挑战握手立即结束，不进入 HTTP。私钥不进入构建输入、文件、宿主机或证明。
+3. 原生入口优先协商 h2。在 CORS、gRPC-Web、broadcast-only 和拨号之前处理证明。HTTP/1.1 和无 ALPN 分支只服务证明，其他路径本地拒绝。钱包仍走原来的 HTTP/2 层。未改 classify、intercept、wire、hub、客户端或上游健康检查。
+4. 严格 JSON 对象仅含 nonce，标准 Base64 解码恰好 32 字节，校验 Host 或 :authority。限制 1 KiB、3 秒读取、全局 16 个许可、3 秒 NSM 等待。阻塞任务持有许可到 ioctl 实际退出。超时不能取消内核调用，持续卡死时拒绝新的证明。模拟器只在 Rust cfg(test) 或测试私有临时目录中生效。
+5. 每个请求调用 [AWS NSM API 0.5.2](https://crates.io/crates/aws-nitro-enclaves-nsm-api/0.5.2)，原样返回签名文档。无 NSM 时返回 503。成功响应禁用缓存，省略未确认的 manifest。测量配置直接写入 EIF 的第二个 ramdisk。启动器只向 Shim 提供该文件中的环境值，不读宿主机注入配置。
+6. 输入检查失败使用 400、405、413、415，路径不符 404，忙时 429，设备或签名失败 503。证明不记录客户端地址、nonce、文档或交易。候选禁用诊断并关闭上游请求日志。
+
+## 本地复核
+
+```bash
+scripts/test-shim.sh
+scripts/zecblock.sh --offline-tests
+python3 -m unittest discover -s tests -v
+```
+
+初次需要访问固定源码和依赖。ZecBlock 脚本首次下载原版观察器并校验四份源码摘要。模拟测试只连接回环地址。依赖已准备时可用 `CARGO_NET_OFFLINE=true`。真实设备命令、构建配置及前提见[操作手册](docs/OPERATIONS.md)。
+
+## 组件与许可
+
+Shielded Labs 补丁基于 MIT/Apache-2.0 双许可上游，保留 [MIT 声明](notices/ShieldedLabs-MIT)。AWS CLI 的 init、nsm.ko、内核和配置来自 [官方版本](https://github.com/aws/aws-nitro-enclaves-cli/tree/3e87565ead9fe3485aab39ef480d5e6f0635352e)，宿主 gvproxy 和内部 gvforwarder 使用 [containers/gvisor-tap-vsock](https://github.com/containers/gvisor-tap-vsock/tree/e161590892af8049457a588201bead5788f604fc) 的 vendored 依赖。保留 [Apache 2.0](notices/Apache-2.0) 和 [AWS NOTICE](notices/AWS-NOTICE)。内核及各依赖沿用各自许可，正式分发镜像前按对应版本一并整理第三方许可证及所需内核源码。验证库三个文件保留 Distrust LLC MIT 声明。ZecBlock 观察器按需获取，无须引入其服务端平台。
