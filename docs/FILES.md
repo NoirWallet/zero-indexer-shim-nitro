@@ -4,22 +4,23 @@
 
 | 目录 | 文件 | 用途 |
 | --- | --- | --- |
+| .github/workflows | `verify.yml` | 自动测试、原版核验、双机 StageX 构建和对比 |
 | 根目录 | `.gitattributes`、`.gitignore`、`README.md`、`README.zh-CN.md` | 排除缓存产物，使用与设计说明 |
 | patches | `noir.patch` | 相对上游固定提交的修改，涉及 shim/Cargo.toml、shim/Cargo.lock、shim/src/lib.rs、config.rs、main.rs、proxy.rs、tls.rs |
 | shim/src | `attestation.rs`、`attestation_tls_test.rs` | 原生证明、输入和设备边界测试、TLS 集成测试 |
 | build | `Cargo.lock`、`direct.py` | 直连配置的固定依赖树与临时 manifest 处理 |
-| build | `eif.py`、`launch.go`、`musl.sh`、`network.sh`、`report.py` | 测量配置、EIF、启动器、跨平台编译和构建报告 |
+| build | `eif.py`、`launch.go`、`musl.sh`、`network.sh`、`provenance.py`、`report.py` | 测量配置、EIF、启动器、跨平台编译和构建报告 |
 | config | `lab.json`、`production.example.json`、`production.json` | 隔离配置、空模板和核对后的生产路由 |
 | deploy | `host.sh`、`noir-nitro.service` | 独立主机上的网络、Enclave 管理和监控 |
-| scripts | `sources.sh`、`build.sh`、`check-upstream.sh`、`get-cli.sh`、`describe.sh`、`compare.py`、`reproduce.sh`、`release.sh` | 固定来源、重建、对照、基线 |
+| scripts | `sources.sh`、`build.sh`、`check-upstream.sh`、`get-cli.sh`、`describe.sh`、`compare.py`、`ci_compare.py`、`reproduce.sh`、`release.sh` | 固定来源、重建、对照、基线 |
 | scripts | `single_host_preflight.py`、`single_host_backup.py`、`single_host_rehearsal.py`、`single_host_guard.py`、`single_host_trial.py`、`upload_candidate.sh`、`inspect.sh`、`inspect_routes.py`、`check_routes.py`、`deploy.sh`、`rollback.sh` | 只读检查、计划、激活与回滚 |
 | scripts | `test-shim.sh`、`check-candidate.sh`、`verify.sh`、`zecblock.sh`、`accept.sh` | 本地回归、测量反例、第三方验证和实机验收 |
 | tests | `loopback.cjs`、`verifier.test.mjs`、`live.mjs` | 三种协商方式、模拟签名和真实挑战 |
-| tests | `test_build.py`、`test_inspect_routes.py`、`test_deploy.py`、`test_release.py`、`test_production.py`、`test_single_host.py`、`test_single_host_backup.py`、`test_single_host_rehearsal.py`、`test_single_host_guard.py`、`test_single_host_trial.py` | 模拟打包、升级、回滚和发布 |
+| tests | `test_build.py`、`test_ci_compare.py`、`test_inspect_routes.py`、`test_deploy.py`、`test_release.py`、`test_production.py`、`test_single_host.py`、`test_single_host_backup.py`、`test_single_host_rehearsal.py`、`test_single_host_guard.py`、`test_single_host_trial.py` | 模拟打包、升级、回滚和发布 |
 | verifier | `package.json`、`cli.mjs`、`verify.mjs`、`zecblock.mjs` | 独立工具与固定监控观察器入口 |
 | verifier/vendor/tee-attestation-js/src | `lib/cbor.js`、`lib/x509.js`、`tee/nitro.js` | MIT 版解码、证书和 Nitro 验签源码，原样保留 |
 | notices | `AWS-NOTICE`、`Apache-2.0`、`ShieldedLabs-MIT` | 依赖声明和许可 |
-| docs | `FILES.md`、`OPERATIONS.md`、`SINGLE_HOST.md`、`RESULTS.md`、`ZECBLOCK.md` | 文件、构建运维、实测记录及收录材料 |
+| docs | `CI.md`、`FILES.md`、`OPERATIONS.md`、`SINGLE_HOST.md`、`RESULTS.md`、`ZECBLOCK.md` | 文件、构建运维、实测记录及收录材料 |
 
 ## 本地产物
 

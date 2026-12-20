@@ -27,10 +27,9 @@ class Deploy(unittest.TestCase):
             code=(ROOT/'scripts/deploy.sh').read_text().replace('[[ $EUID == 0 && $(uname -m) == x86_64 ]]','true')
             for prefix in ['/opt/', '/usr/local/', '/etc/systemd/']:
                 code=code.replace(prefix,str(d)+prefix)
-            code=code.replace('mv -Tf','mv -f')
             # macOS mv follows a symlink to a directory unless -h is supplied.
             if os.uname().sysname=='Darwin':
-                code=code.replace('mv -f','mv -hf')
+                code=code.replace('mv -Tf','mv -hf')
             (d/'scripts/deploy.sh').write_text(code)
             def stub(name, body):
                 (d/name).write_text('#!/bin/bash\n'+body+'\n')

@@ -47,6 +47,10 @@ python3 -B -m unittest discover -s tests -v
 
 The Python suite requires Python 3.10+, Bash, Git, jq and SHA-256 utilities. Some checks need private operator receipts and skip in a fresh checkout. For real Nitro acceptance, follow the [operations guide](docs/OPERATIONS.md) on an authorized, isolated test host with a separate test domain.
 
+## Automated verification
+
+[GitHub Actions](docs/CI.md) runs tests, checks the unmodified upstream binary and compares two fresh StageX builds on separate runners. In a private repository these jobs only run on manual dispatch. A successful comparison produces an unsigned review artifact. No deployment or publication is performed.
+
 ## Rebuild an image
 
 The default build uses Linux amd64, Docker BuildKit, the pinned StageX Rust toolchain, Go 1.26.2 and Nitro CLI 1.5.4. Have Bash, Git, tar, Python, jq and shasum available. Start with the lab configuration. It uses reserved addresses and a non-routable domain.

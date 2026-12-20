@@ -39,6 +39,10 @@ scripts/verify.sh --url https://tee.zknoir.com/attestation --baseline release.js
 5. 每个请求调用 [AWS NSM API 0.5.2](https://crates.io/crates/aws-nitro-enclaves-nsm-api/0.5.2)，原样返回签名文档。无 NSM 时返回 503。成功响应禁用缓存，省略未确认的 manifest。测量配置直接写入 EIF 的第二个 ramdisk。启动器只向 Shim 提供该文件中的环境值，不读宿主机注入配置。
 6. 输入检查失败使用 400、405、413、415，路径不符 404，忙时 429，设备或签名失败 503。证明不记录客户端地址、nonce、文档或交易。候选禁用诊断并关闭上游请求日志。
 
+## 自动构建和复核
+
+[GitHub Actions 工作流](docs/CI.md) 在私有仓库中只接受手动启动，普通推送和 PR 不分配运行器。手动选择 main 后会先执行回归测试，再单独核对上游原版摘要，并在两台独立运行器上分别构建 StageX 候选。对比任务会从镜像重新计算 PCR，核对输入文件和提交，逐字节比较两份 EIF。产物为未签名的审核材料，工作流不发布版本、不访问生产域名，也不部署到 EC2。
+
 ## 本地复核
 
 ```bash
