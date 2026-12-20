@@ -2,7 +2,21 @@
 
 以下记录区分开发机模拟、运营方回传的实机结果和外部独立复现。文中 `out/` 路径为本地审计材料，不随源码发布。
 
-## 单机真实 Nitro 限时试运行
+## v1.0.0 正式发布记录
+
+[正式版本](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/tag/v1.0.0) 对应 [StageX 源码](https://github.com/NoirWallet/zero-indexer-shim-nitro/tree/c6c382ad2b7aa48bd8ea9b4979af2c1e0fc83fcb)。核对 [GitHub 发布证明](https://github.com/NoirWallet/zero-indexer-shim-nitro/actions/runs/50655448943) 和[复现说明](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/download/v1.0.0/REPRODUCE.md) 后使用 [release.json](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/download/v1.0.0/release.json)。[元数据工作流源码](https://github.com/NoirWallet/zero-indexer-shim-nitro/tree/16738ea1b791109ed35c986a9b1eb07dd15bfd3c) 与被度量的部署提交分别记录，便于核对签署者和软件版本。
+
+| 项目 | 记录 |
+| --- | --- |
+| 部署提交 | `c6c382ad2b7aa48bd8ea9b4979af2c1e0fc83fcb` |
+| EIF SHA-256 | `44dbd651f1bba059a4d15c0ca39e381b0a126a86ae98a2d461bae354dee7c573` |
+| PCR0 | `dd7310665b46f3a72ba92befb6687d156fb83bb370b513d50b7ce02b6dcced241e0cff3b6d6535588644078c369ac610` |
+| PCR1 | `0d6cca16c29c40d47eb5611714ab9a296bf8610fe9b93b813c31270e9bddb5478d8b614a6e8365f70cdf86331a427e77` |
+| PCR2 | `38cb90dd15ed5e338de655fd968c6f8d7817202129d49795f941972cef8396f79c1184c130be79ac57a3eec259be3fa3` |
+
+[两台运行器的构建及对比](https://github.com/NoirWallet/zero-indexer-shim-nitro/actions/runs/50648951813) 与上游原版重建核验均已通过。运营方在 2026-12-20 的 StageX 限时试运行中确认运行态 PCR、两次新挑战、TLS 绑定、重放拒绝和 ZecBlock 观察器检查通过。之后已回滚至旧版。该观测与下文历史实验分开记录。尚无正式部署后的挑战或监控方独立复现收录结果。
+
+## 早期 mac-cross 单机真实 Nitro 限时试运行
 
 **运营方回传的实机和公网验证均通过。** 原始摘要见 EC2 与 Mac 输出（本地 `out/evidence/nitro-trial.json`）。候选使用下表的生产路由 EIF。运营方随后主动提前回退，恢复回执与开发机公网检查（本地 `out/evidence/nitro-rollback.json`） 均通过。维护结束时运行的是旧版 Shim，候选的原生证明能力未常驻生产。
 
@@ -14,11 +28,11 @@
 | 固定版本 ZecBlock observeEndpoint | 证据 verified、TLS matched、候选 PCR 匹配。由运营方运行，未收到监控方收录确认 |
 | 提前回滚 | 运营方提交 return 时倒计时尚余 382 秒。随后 original_restored、original_healthy，旧版 PCR 匹配、主机本地 HTTP/2 200、健康定时器已恢复 |
 | 回滚后公网检查 | 2026-12-18 18:09:26 UTC 从开发机用 Node 发起 HTTPS GET /healthz，WebPKI 通过、TLS 1.3、ALPN h2、HTTP 200。系统 curl 不支持要求的选项，改用 Node 完成 |
-| 版本信任 | release 为 unconfirmed。仅对照本地构建结果，尚无认证公开发布基线和外部重建结论 |
+| 版本信任 | release 为 unconfirmed。仅对照当时的本地构建结果，该版本没有正式发布 |
 
 回执未包含签名文档、挑战时刻或证书指纹，不能用摘要重新验签。控制器中的 remainingSeconds 为采样值。命令仅测试健康与证明接口，未覆盖钱包业务、Hub 端到端行为、证书续签或完整故障恢复。
 
-## 生产路由候选（已限时试运行，未正式发布）
+## 历史 mac-cross 生产路由候选（未发布）
 
 根据运营方回传的两次只读检查，现有 EIF 的文件 SHA-256 与启动器固定值一致，镜像中原版 Shim 和 ShieldedLabs v0.2.0 的 EXPECTED_SHA256 相同。旧文件 PCR0/1/2 与旧运行实例相同。旧镜像由运营方本地检查，本轮未直接访问 AWS 账户。
 

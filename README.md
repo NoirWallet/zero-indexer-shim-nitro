@@ -6,7 +6,9 @@
 
 This repository adds native AWS Nitro attestation to the [Shielded Labs Zero Indexer Shim v0.2.0](https://github.com/ShieldedLabs/zero-indexer/tree/29192deab896fb36175f2da1163ccc61f7e31ef5) used by Noir Wallet. A client can challenge the enclave, check the TLS certificate on its own connection, and compare the signed measurements with an independently rebuilt image. Verification requires Node.js and OpenSSL, with no AWS account, wallet or paid attestation service.
 
-**Release status.** A time-limited Nitro trial passed two independent client challenges, a replay test and a check with the pinned ZecBlock observer. The operator then restored the original service. The trial measurements are diagnostic records. A public release baseline and formal monitor listing are still pending.
+**[v1.0.0](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/tag/v1.0.0)** publishes the [StageX PCR baseline](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/download/v1.0.0/release.json) for [the tagged deployment source](https://github.com/NoirWallet/zero-indexer-shim-nitro/tree/c6c382ad2b7aa48bd8ea9b4979af2c1e0fc83fcb). Follow the [authentication and reproduction guide](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/download/v1.0.0/REPRODUCE.md) before using it. The [comparison](https://github.com/NoirWallet/zero-indexer-shim-nitro/actions/runs/50648951813) verified two byte-identical builds. The [publication workflow](https://github.com/NoirWallet/zero-indexer-shim-nitro/actions/runs/50655448943) attested the release metadata.
+
+**Service status.** The operator restored the previous service after the successful time-limited Nitro trial. This release does not switch the live endpoint or establish a ZecBlock listing.
 
 ## Verify a deployment
 
@@ -65,7 +67,7 @@ cat out/review/comparison.json
 
 Each command requires a new output directory. The reproduction script builds two fresh source trees, checks both images with `nitro-cli describe-eif` and compares the measurements and file digests. The [source pins](scripts/sources.sh), [direct-Hub lockfile](build/Cargo.lock) and [EIF packer](build/eif.py) define the main inputs.
 
-For an independent release audit, check out the authenticated deployment commit and run the same build profile with its tracked configuration. Verify the complete PCR set against the signed release record. The historical macOS cross-build and StageX build use different toolchains and require separate measurements. A periodic observer check covers the connection it tested. It cannot attest to every wallet connection or to the Hub's software.
+For an independent release audit, check out the authenticated deployment commit and run the same build profile with its tracked configuration. Verify the complete PCR set against the signed release record. Use the StageX profile for v1.0.0. The historical macOS cross-build has different measurements. A periodic observer check covers the connection it tested. It cannot attest to every wallet connection or to the Hub's software.
 
 ## Repository guide
 

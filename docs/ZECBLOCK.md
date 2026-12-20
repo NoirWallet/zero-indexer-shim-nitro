@@ -9,10 +9,10 @@
 | 接口 | POST https://tee.zknoir.com/attestation，HTTPS 443，本次维护窗口内由运营方运行固定观察器，公网 IPv4、TLS、证明及候选 PCR 检查通过 |
 | 协议 | 32 字节标准 Base64 nonce。响应仅 document。签名中 tls.mode 为 tls，tls.domain 为实际域名，tls.certfp 为叶 DER 的 SHA-256 |
 | 上游 | [ShieldedLabs 29192de](https://github.com/ShieldedLabs/zero-indexer/tree/29192deab896fb36175f2da1163ccc61f7e31ef5) |
-| 部署源码与固定提交 | [NoirWallet/zero-indexer-shim-nitro](https://github.com/NoirWallet/zero-indexer-shim-nitro)，配置 `config/production.json`。源码已公开，可查看[构建与复核记录](https://github.com/NoirWallet/zero-indexer-shim-nitro/actions/workflows/verify.yml)。待选定 40 位正式发布提交并认证发布记录 |
-| 测量与基线 | 待附生产 release.json、EIF SHA-256、两次 describe.json、comparison.json、inputs.json 和独立构建日志。不得提交实验值 |
+| 部署源码与固定提交 | [`c6c382ad2b7aa48bd8ea9b4979af2c1e0fc83fcb`](https://github.com/NoirWallet/zero-indexer-shim-nitro/tree/c6c382ad2b7aa48bd8ea9b4979af2c1e0fc83fcb)，配置 `config/production.json`，StageX x86_64 |
+| 测量与基线 | [v1.0.0](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/tag/v1.0.0)、[基线](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/download/v1.0.0/release.json)、[构建记录](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/download/v1.0.0/build-info.json)、[验签与复现](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/download/v1.0.0/REPRODUCE.md)、[双机比对](https://github.com/NoirWallet/zero-indexer-shim-nitro/actions/runs/50648951813) |
 | Hub 复核 | 旧 EIF 和新候选静态配置均为 `100.22.84.100:443`，TLS 名 `hub.zcash.caution.co`。该 Hub 为现有交易目的地，证明由 Shim 内部 NSM 生成。核对配置、实际可达性和 Hub 自身证明时分别记录 |
-| 验证记录 | 运营方限时试运行摘要（本地 `out/evidence/nitro-trial.json`） 记录两次新挑战、重放拒绝和原版观察器验证。release 为 unconfirmed。待附正式发布的带时刻记录与独立复现证明 |
+| 验证记录 | 运营方 StageX 限时试运行通过，随后已回退。正式部署后需追加带时刻的公网挑战和独立重建记录。 |
 
 观察器固定在 [Kenbak/zecblock cb8c4b9](https://github.com/Kenbak/zecblock/blob/cb8c4b9a3a525be1d5e435825b331660eefeda41/server/lib/attestation-verifier.mjs)，验证库标识为 `cipherscan-nitro-v1:ba0d0c57de673c8576c91a8730775a87575f5c10`。安装和基线参考 [ATTESTATIONS.md](https://github.com/Kenbak/zecblock/blob/cb8c4b9a3a525be1d5e435825b331660eefeda41/server/deploy/ATTESTATIONS.md)。
 
