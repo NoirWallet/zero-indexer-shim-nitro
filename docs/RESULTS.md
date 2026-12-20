@@ -14,7 +14,21 @@
 | PCR1 | `0d6cca16c29c40d47eb5611714ab9a296bf8610fe9b93b813c31270e9bddb5478d8b614a6e8365f70cdf86331a427e77` |
 | PCR2 | `38cb90dd15ed5e338de655fd968c6f8d7817202129d49795f941972cef8396f79c1184c130be79ac57a3eec259be3fa3` |
 
-[两台运行器的构建及对比](https://github.com/NoirWallet/zero-indexer-shim-nitro/actions/runs/50648951813) 与上游原版重建核验均已通过。运营方在 2026-12-20 的 StageX 限时试运行中确认运行态 PCR、两次新挑战、TLS 绑定、重放拒绝和 ZecBlock 观察器检查通过。之后已回滚至旧版。该观测与下文历史实验分开记录。尚无正式部署后的挑战或监控方独立复现收录结果。
+[两台运行器的构建及对比](https://github.com/NoirWallet/zero-indexer-shim-nitro/actions/runs/50648951813) 与上游原版重建核验均已通过。运营方在 2026-12-20 的 StageX 限时试运行中确认运行态 PCR、两次新挑战、TLS 绑定、重放拒绝和 ZecBlock 观察器检查通过。该次试运行结束后先恢复了旧版。以下记录来自随后进行的正式部署。
+
+## 2026-12-20 生产验收
+
+生产入口为 `POST https://tee.zknoir.com/attestation`。验证器使用已发布的 `release.json`，其 SHA-256 为 `e0c36e175772e8576febe61d21e98e0dfb4e44b43e02e3902e0f311027b3e0bd`。
+
+| 检查 | 结果 |
+| --- | --- |
+| 切换前模拟 | 39 项本地测试通过，含超时、证书变化、回滚和持久化流程。使用模拟 systemd、Nitro CLI 和网络应答 |
+| 持久化前公网挑战 | 18:01:47 和 18:02:53 UTC 两轮均通过。每轮包括两次独立工具挑战和一次固定版 ZecBlock 观察器挑战 |
+| EC2 运行态 | 运营方回传 `production_committed`。EIF 摘要与上表相同，运行态 PCR 匹配，持久化配置生效，健康检查定时器恢复，HTTP/2 200 |
+| 持久化后公网复检 | 18:03:40 UTC 及原 10 分钟回滚窗口结束后的 18:12:29 UTC，每轮两次独立挑战及固定版 ZecBlock 观察器均返回 `verified`、`matched` 和 `published_match` |
+| 公网健康检查 | 18:04:30 和 18:12:30 UTC 访问 `/healthz`，TLS 1.3、ALPN h2、HTTP 200，叶证书指纹与复检一致 |
+
+检查使用[固定版本的 ZecBlock 观察器](ZECBLOCK.md)，由项目方运行。上述结果只覆盖采样的连接。独立方可以使用已验签的基线与[验证工具](../README.zh-CN.md#第三方验证)重新挑战端点。监控方独立重建及正式收录仍待确认。本次维护未发送钱包交易，未测试宿主机重启、完整证书续签周期或正式版本提交后的实机回滚。
 
 ## 早期 mac-cross 单机真实 Nitro 限时试运行
 

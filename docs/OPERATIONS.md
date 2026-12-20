@@ -1,8 +1,8 @@
 # 构建、验收与运维
 
-**只有一个 Enclave 槽位时，先阅读[单机执行顺序](SINGLE_HOST.md)。不要在旧生产机上运行下方独立主机的激活和回滚命令。**
+**生产单机已部署 [v1.0.0](RESULTS.md)。** 原始 EIF 和启动器保留用于恢复。下方独立主机的激活和回滚命令不适用于该主机。[单机试运行记录](SINGLE_HOST.md)中的一次性命令已经失效。
 
-## 已收到的生产快照
+## 迁移前的生产快照
 
 运营方提供的输出显示，shim-production 以 CID 16、1 vCPU、2048 MiB 运行，Flags=NONE。镜像元数据为 Linux amd64、Nitro CLI 构建版本 1.5.3、内核 4.14.256，入口为 /app/start.sh。磁盘 EIF v4 的 CRC 校验成功，未签名。三个 PCR 与运行态一致，运行态 PCR0 也匹配启动器。运营方第二次检查确认原 EIF 文件的 SHA-256 与启动脚本固定值一致，内含 Shim 的 SHA-256 与上游 v0.2.0 发布值一致。原生产主机的 noir-gvproxy.service、noir-shim.service 和 noir-shim-health.timer 均处于 active。此快照只供迁移核对，不构成第三方证明或新版本基线。
 

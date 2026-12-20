@@ -6,9 +6,9 @@
 
 **[v1.0.0 已发布](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/tag/v1.0.0)。** 请按[验签及复现说明](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/download/v1.0.0/REPRODUCE.md) 核实 [StageX 版本基线](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/download/v1.0.0/release.json)。固定源码为 [`c6c382ad2b7aa48bd8ea9b4979af2c1e0fc83fcb`](https://github.com/NoirWallet/zero-indexer-shim-nitro/tree/c6c382ad2b7aa48bd8ea9b4979af2c1e0fc83fcb)。
 
-**服务状态。** 真实 Nitro 限时试运行和提前回滚均通过。维护结束时生产已恢复旧版，正式部署和 ZecBlock 收录仍待完成。
+**v1.0.0 已于 2026-12-20 部署到 `tee.zknoir.com`。** 当日 18:03 和 18:12 UTC 的两轮公网复检中，每轮两次随机挑战和固定版本的 ZecBlock 观察器均通过 Nitro 证据校验和 TLS 绑定检查，返回 `published_match`。详见[验收记录](docs/RESULTS.md)。ZecBlock 维护者独立复现和正式收录尚未确认。
 
- [config/production.json](config/production.json) 沿用运营方从现有 EIF 提取的 Hub、后端、域名和 8080 监听端口。公网 443 由 gvproxy 透传到 Enclave 内的 rustls。证明不使用 Caution 服务，交易仍按原有策略发往 hub.zcash.caution.co。试运行由运营方在自己的 EC2 上执行，Mac 端两次挑战、重放拒绝和 ZecBlock 观察器验证通过。试运行时尚未发布基线，记录中的 unconfirmed 只反映当时状态。正式部署后需重新挑战端点。
+[config/production.json](config/production.json) 沿用运营方从原 EIF 提取的 Hub、后端、域名和 8080 监听端口。公网 443 由 gvproxy 透传到 Enclave 内的 rustls。Shim 通过 Nitro NSM 生成证明，交易仍按原有策略发往 hub.zcash.caution.co。
 
 `out/production-candidate/` 是按生产静态配置离线生成的候选，启动后具备访问真实业务端点和生产 ACME 的能力。单次维护命令不可重复执行，不要用该镜像模拟钱包交易。实验专用的 `config/lab.json` 使用保留地址和 `.invalid`，原实验产物在 `out/candidate/`。隔离实机验证应另用测试域名和测试路由构建。
 
@@ -17,7 +17,7 @@
 
 ## 第三方验证
 
-使用 Node.js 22.23.4+ 或 24 和 OpenSSL 3。独立工具无 npm 依赖，无需 AWS、钱包、服务器权限或上传凭据。先通过已认证的源码发布渠道取得可信的 `release.json`。在获得授权并完成相应部署后运行。
+使用 Node.js 22.23.4+ 或 24 和 OpenSSL 3。独立工具无 npm 依赖，无需 AWS、钱包、服务器权限或上传凭据。按上面的验签说明取得可信的 `release.json` 后，在仓库根目录运行以下命令。每次运行都会向生产端点发起新挑战。
 
 ```bash
 scripts/verify.sh --url https://tee.zknoir.com/attestation --baseline release.json --json

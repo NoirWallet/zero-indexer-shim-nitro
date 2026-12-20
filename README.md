@@ -2,13 +2,13 @@
 
 [![Test and reproduce the Nitro EIF](https://github.com/NoirWallet/zero-indexer-shim-nitro/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/NoirWallet/zero-indexer-shim-nitro/actions/workflows/verify.yml)
 
-[简体中文](README.zh-CN.md) · [Build and deployment](docs/OPERATIONS.md) · [Trial results](docs/RESULTS.md) · [ZecBlock integration](docs/ZECBLOCK.md)
+[简体中文](README.zh-CN.md) · [Build and deployment](docs/OPERATIONS.md) · [Verification results](docs/RESULTS.md) · [ZecBlock integration](docs/ZECBLOCK.md)
 
 This repository adds native AWS Nitro attestation to the [Shielded Labs Zero Indexer Shim v0.2.0](https://github.com/ShieldedLabs/zero-indexer/tree/29192deab896fb36175f2da1163ccc61f7e31ef5) used by Noir Wallet. A client can challenge the enclave, check the TLS certificate on its own connection, and compare the signed measurements with an independently rebuilt image. Verification requires Node.js and OpenSSL, with no AWS account, wallet or paid attestation service.
 
 **[v1.0.0](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/tag/v1.0.0)** publishes the [StageX PCR baseline](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/download/v1.0.0/release.json) for [the tagged deployment source](https://github.com/NoirWallet/zero-indexer-shim-nitro/tree/c6c382ad2b7aa48bd8ea9b4979af2c1e0fc83fcb). Follow the [authentication and reproduction guide](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/download/v1.0.0/REPRODUCE.md) before using it. The [comparison](https://github.com/NoirWallet/zero-indexer-shim-nitro/actions/runs/50648951813) verified two byte-identical builds. The [publication workflow](https://github.com/NoirWallet/zero-indexer-shim-nitro/actions/runs/50655448943) attested the release metadata.
 
-**Service status.** The operator restored the previous service after the successful time-limited Nitro trial. This release does not switch the live endpoint or establish a ZecBlock listing.
+**Production deployment** · The operator deployed v1.0.0 to `tee.zknoir.com` on 2026-12-20. Checks at 18:03 and 18:12 UTC verified the Nitro evidence and TLS certificate binding. In each round, two fresh challenges and the pinned ZecBlock observer returned `published_match`. The [verification record](docs/RESULTS.md) covers those connections. Independent reproduction and listing by ZecBlock remain unconfirmed.
 
 ## Verify a deployment
 
@@ -18,7 +18,7 @@ Use Node.js 22.23.4 or Node.js 24 and OpenSSL 3 on your PATH. The verifier inclu
 ./scripts/verify.sh --url https://tee.zknoir.com/attestation --baseline release.json --json
 ```
 
-This example targets Noir's planned endpoint. The original service restored after the trial may reject attestation requests. To diagnose another deployment, use its lowercase DNS name and the same HTTPS path on port 443.
+Each run requests fresh evidence from Noir's production endpoint. To check another deployment, use its lowercase DNS name, its authenticated baseline and the same HTTPS path on port 443.
 
 | Output | What the verifier checks |
 | --- | --- |

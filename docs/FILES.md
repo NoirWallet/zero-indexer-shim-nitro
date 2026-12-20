@@ -24,6 +24,9 @@
 
 ## 本地产物
 
+- `out/v1.0.0/` 保存 GitHub 正式发布的基线、构建说明、校验文件和发布证明。`out/public-ci-c6c382a/` 保存 StageX 双机构建、离线核验和限时实机试运行记录。
+- `out/production-v1.0.0/` 保存主机专用的部署及回滚工具、模拟测试、运营方回执和外部挑战结果。请保留在受控环境。下方早期候选与单机命令只用于追溯历史。
+
 - `out/production-candidate/` 保存两份按生产路由构建的候选及 `comparison.json`、`routes-a.json`、`routes-b.json`。不包含发布基线。
 - `out/production-inspection.json` 是运营方提供的静态配置与哈希检查结果。它与 `out/production-observation.json` 仅用于本地核对，不打包到公开源码。
 
