@@ -1,0 +1,125 @@
+{
+  "buildJobs": [
+    {
+      "conclusion": "success",
+      "html_url": "https://github.com/NoirWallet/zero-indexer-shim-nitro/actions/runs/50648951813/job/156285875351",
+      "name": "Shim, verifier and operator tests"
+    },
+    {
+      "conclusion": "success",
+      "html_url": "https://github.com/NoirWallet/zero-indexer-shim-nitro/actions/runs/50648951813/job/156286846117",
+      "name": "Check the unmodified upstream binary"
+    },
+    {
+      "conclusion": "success",
+      "html_url": "https://github.com/NoirWallet/zero-indexer-shim-nitro/actions/runs/50648951813/job/156286846118",
+      "name": "Clean StageX build a"
+    },
+    {
+      "conclusion": "success",
+      "html_url": "https://github.com/NoirWallet/zero-indexer-shim-nitro/actions/runs/50648951813/job/156286846196",
+      "name": "Clean StageX build b"
+    },
+    {
+      "conclusion": "success",
+      "html_url": "https://github.com/NoirWallet/zero-indexer-shim-nitro/actions/runs/50648951813/job/156290082730",
+      "name": "Compare both images and prepare an unsigned baseline"
+    }
+  ],
+  "buildRun": "https://github.com/NoirWallet/zero-indexer-shim-nitro/actions/runs/50648951813",
+  "commit": "c6c382ad2b7aa48bd8ea9b4979af2c1e0fc83fcb",
+  "comparison": {
+    "deploymentCommit": "c6c382ad2b7aa48bd8ea9b4979af2c1e0fc83fcb",
+    "identicalBytes": true,
+    "pcrs": {
+      "PCR0": "dd7310665b46f3a72ba92befb6687d156fb83bb370b513d50b7ce02b6dcced241e0cff3b6d6535588644078c369ac610",
+      "PCR1": "0d6cca16c29c40d47eb5611714ab9a296bf8610fe9b93b813c31270e9bddb5478d8b614a6e8365f70cdf86331a427e77",
+      "PCR2": "38cb90dd15ed5e338de655fd968c6f8d7817202129d49795f941972cef8396f79c1184c130be79ac57a3eec259be3fa3"
+    },
+    "sha256": "44dbd651f1bba059a4d15c0ca39e381b0a126a86ae98a2d461bae354dee7c573"
+  },
+  "configurationPath": "config/production.json",
+  "eifDescription": {
+    "CheckCRC": true,
+    "EifVersion": 4,
+    "ImageName": "noir-shim",
+    "ImageVersion": "0.2.0-nitro",
+    "IsSigned": false,
+    "Measurements": {
+      "HashAlgorithm": "Sha512_48 { .. }",
+      "PCR0": "dd7310665b46f3a72ba92befb6687d156fb83bb370b513d50b7ce02b6dcced241e0cff3b6d6535588644078c369ac610",
+      "PCR1": "0d6cca16c29c40d47eb5611714ab9a296bf8610fe9b93b813c31270e9bddb5478d8b614a6e8365f70cdf86331a427e77",
+      "PCR2": "38cb90dd15ed5e338de655fd968c6f8d7817202129d49795f941972cef8396f79c1184c130be79ac57a3eec259be3fa3"
+    },
+    "Metadata": {
+      "BuildTime": "1970-01-01T00:00:01Z",
+      "BuildTool": "noir-eif",
+      "BuildToolVersion": "1",
+      "DockerInfo": null,
+      "KernelVersion": "4.14.256-209.484.amzn2.x86_64",
+      "OperatingSystem": "Linux"
+    }
+  },
+  "inputs": {
+    "blobsCommit": "3e87565ead9fe3485aab39ef480d5e6f0635352e",
+    "builder": "stagex/pallet-rust:1.96.0@sha256:abe9b95c93a5afa271f69fcd5eb18c8cd405fe5df6491a63c9418e3a170573dc",
+    "configHash": "be209dd291c3698dad0d1795d803ca35f5461a3bf173096145457cb960eb23a5",
+    "deploymentCommit": "c6c382ad2b7aa48bd8ea9b4979af2c1e0fc83fcb",
+    "go": "1.26.2",
+    "gvisorCommit": "e161590892af8049457a588201bead5788f604fc",
+    "inputs": {
+      "build/Cargo.lock": "be55cfe01440408c122163a730ee1290ee2d60caab943fa324eefe606c5a87a4",
+      "build/direct.py": "6926b0f45a3134fb108a27efe2eab056864fc40dc565baeaad554fabb32fa2b0",
+      "build/eif.py": "0e4dd1cc28f3bc1fa4cf18dfeb779f8e08e24e4b6c295dc3e5a7b7ae2221ebcb",
+      "build/launch.go": "210b2f6f1ff49573eb3e4c0f78bd74db7126444985763a9076c6e05e904163ff",
+      "build/musl.sh": "40e883ae1cbba3c85107536dab88a2bc4ea44c6b207aa0f410c84880e3dcbfc9",
+      "build/network.sh": "8607e3df1d44521b6cd3c4e1eeed91bcc1276dbc1e8920b51b383f7984e89c6f",
+      "build/provenance.py": "6c18738b03ca4517349a91067ad051bf796f6c7eb5408495f1862e9cb843f05d",
+      "build/report.py": "beb9c77517a943533ec8d6d71f0b379764e3984ecc9000b3b287927cb480bc9d",
+      "patches/noir.patch": "a679e0bc37536e876afed9da34fdc756c20e1efa4d6db37562798d93997f3717",
+      "scripts/build.sh": "0edd1e24ec4467042af9590eb771117192edded1ce90126cabd6f60786d4d080",
+      "scripts/sources.sh": "b1af422f687fd8c318b39fde8011c0e547d5504af8b17c1800b22913d35d6997",
+      "shim/src/attestation.rs": "8b996ad1754f5606587aa15fc6570d8b012d7bae17c5efe92b8da8fe32286782",
+      "shim/src/attestation_tls_test.rs": "15190be98c8da580b692bde427a4376d8c7d53b141469732a16841b2982a8be3",
+      "tests/loopback.cjs": "b4d6fbf81a164c0724241a02d0aa573791fa1f07bd6a7efb2f59fa42d3f5fc26"
+    },
+    "nitroCli": "1.5.4",
+    "profile": "stagex",
+    "recipe": "0f07e9ad34af00aa1648a2ede8394420364fd38dd4f11c46fb2892c46afa9ebe",
+    "rust": "1.96.0",
+    "upstream": "29192deab896fb36175f2da1163ccc61f7e31ef5"
+  },
+  "measurements": {
+    "architecture": "x86_64",
+    "compression": "none",
+    "configuration": {
+      "backend": "199.170.132.107:443",
+      "backendTls": "na-jfk.metal.zec.rocks",
+      "domain": "tee.zknoir.com",
+      "hub": "100.22.84.100:443",
+      "hubTls": "hub.zcash.caution.co",
+      "listen": "0.0.0.0:8080",
+      "stage": "production"
+    },
+    "pcrs": {
+      "PCR0": "dd7310665b46f3a72ba92befb6687d156fb83bb370b513d50b7ce02b6dcced241e0cff3b6d6535588644078c369ac610",
+      "PCR1": "0d6cca16c29c40d47eb5611714ab9a296bf8610fe9b93b813c31270e9bddb5478d8b614a6e8365f70cdf86331a427e77",
+      "PCR2": "38cb90dd15ed5e338de655fd968c6f8d7817202129d49795f941972cef8396f79c1184c130be79ac57a3eec259be3fa3"
+    },
+    "sha256": {
+      "bzImage": "210eda749c1308eb60671a579d24db5e8a3477cb7a247cf313c286b09fe2d857",
+      "candidate.eif": "44dbd651f1bba059a4d15c0ca39e381b0a126a86ae98a2d461bae354dee7c573",
+      "cmdline": "10d7d9dd205d4596d45997d17434f26207525f129d171a51f9859b1af9f4a07a",
+      "gvforwarder": "483e006b95bb46c739c26598859b6d358320e9b8f3072c4e5d77557039989fe2",
+      "gvproxy": "7e12ac4b3d38c15e3e74cc616979044f330255104192b30731b12bca9f8e8e81",
+      "init": "755e650b732777b798cb9ec243ee402bef4826f789cf01a1e453bb724207c005",
+      "launch": "e94e574cfd36d9a41bab0e1ee56bf6c13b6450fc14021854286da7048377cfc3",
+      "nsm.ko": "48904e520db2541ca4378da29d85791749408febc81987ade56cc5c556bd90df",
+      "shim": "7d70b8617868a44f661cece98764ad095b5e9ff690683402ae5f4a1f846784f2",
+      "shim.env": "5e36faf02d6f382f2578fc837065a8d08373ef13c1ae997cf00bb8f7134d3933"
+    }
+  },
+  "sourceUrl": "https://github.com/NoirWallet/zero-indexer-shim-nitro",
+  "upstreamShimSha256": "ce5eca65d4146cf3fb5fa021c1826d4320e22a26d624f18b97f14a7a5419dadd",
+  "version": "v1.0.0"
+}

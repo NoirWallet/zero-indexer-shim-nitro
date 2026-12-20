@@ -1,0 +1,119 @@
+name: Publish authenticated v1.0.0 measurements
+
+on:
+  push:
+    branches: ['release/v1.0.0']
+    paths:
+      - .github/workflows/publish-v1.yml
+      - releases/v1.0.0/**
+
+permissions: {}
+
+concurrency:
+  group: release-v1-0-0
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      github.repository == 'NoirWallet/zero-indexer-shim-nitro' &&
+      github.ref == 'refs/heads/release/v1.0.0' &&
+      github.actor == 'nibiruisland' &&
+      github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write
+      actions: read
+      attestations: write
+      id-token: write
+    env:
+      TARGET: c6c382ad2b7aa48bd8ea9b4979af2c1e0fc83fcb
+      TAG: v1.0.0
+      BASELINE: e0c36e175772e8576febe61d21e98e0dfb4e44b43e02e3902e0f311027b3e0bd
+      CHECKSUMS: fc26a0e0191dac99ce154ee61e2550acf0626f322e4f170a3d422ca665760b19
+      NOTES: 4dbf1bf3deab08b1105d61599cfdf278b719560e8e821748f02066c8446fefc8
+      IMAGE: 44dbd651f1bba059a4d15c0ca39e381b0a126a86ae98a2d461bae354dee7c573
+    defaults:
+      run:
+        shell: bash
+        working-directory: releases/v1.0.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: releases/v1.0.0
+      - name: Verify the existing tag and approved metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$TARGET"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50648951813" |
+            jq -e --arg sha "$TARGET" '.head_sha == $sha and .head_branch == "main" and
+              .path == ".github/workflows/verify.yml" and .conclusion == "success" and .run_attempt == 1'
+          printf '%s  %s\n' "$BASELINE" release.json "$CHECKSUMS" SHA256SUMS "$NOTES" NOTES.md |
+            sha256sum --check --strict
+          sha256sum --check --strict SHA256SUMS
+          test "$(cat EIF.SHA256)" = "$IMAGE  candidate.eif"
+          jq -e --arg sha "$TARGET" --arg image "$IMAGE" --slurpfile b release.json '
+            .commit == $sha and $b[0].commit == $sha and
+            $b[0].sourceUrl == "https://github.com/NoirWallet/zero-indexer-shim-nitro" and
+            .comparison.identicalBytes and .comparison.sha256 == $image and
+            .comparison.pcrs == $b[0].pcrs and .measurements.pcrs == $b[0].pcrs and
+            .inputs.profile == "stagex" and .inputs.deploymentCommit == $sha and
+            .measurements.sha256["candidate.eif"] == $image' build-info.json
+      - name: Fetch the comparison record from the original build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: '50648951813'
+          name: unsigned-review-c6c382ad2b7aa48bd8ea9b4979af2c1e0fc83fcb
+          path: ${{ runner.temp }}/review
+          digest-mismatch: error
+      - name: Cross-check both runner records
+        run: |
+          set -euo pipefail
+          cmp release.json "$RUNNER_TEMP/review/unsigned-baseline.json"
+          jq -e --slurpfile r "$RUNNER_TEMP/review/comparison.json" '.comparison == $r[0]' build-info.json
+          for id in a b; do
+            jq -e --slurpfile m "$RUNNER_TEMP/review/$id-measurements.json" \
+              --slurpfile i "$RUNNER_TEMP/review/$id-inputs.json" \
+              --slurpfile d "$RUNNER_TEMP/review/$id-describe.json" \
+              '.inputs == $i[0] and .measurements == $m[0] and .eifDescription == $d[0]' build-info.json
+          done
+      - name: Attest the exact metadata being released
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          create-storage-record: false
+          subject-path: |
+            releases/v1.0.0/release.json
+            releases/v1.0.0/EIF.SHA256
+            releases/v1.0.0/SHA256SUMS
+            releases/v1.0.0/build-info.json
+            releases/v1.0.0/REPRODUCE.md
+      - name: Verify bundle and publish the six release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          cp "$BUNDLE" provenance.json
+          for file in release.json SHA256SUMS; do
+            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/publish-v1.yml" \
+              --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA" \
+              --deny-self-hosted-runners --bundle provenance.json
+          done
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$TARGET"
+          files=(release.json EIF.SHA256 SHA256SUMS build-info.json REPRODUCE.md provenance.json)
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --target "$TARGET" \
+            --draft --title 'Noir Zero Indexer Shim for AWS Nitro Enclaves v1.0.0' \
+            --notes-file NOTES.md "${files[@]}"
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.tag_name == "v1.0.0" and .draft) | .assets[] | [.name,.digest] | @tsv' \
+            | LC_ALL=C sort > "$RUNNER_TEMP/remote-assets"
+          sha256sum "${files[@]}" | awk '{print $2 "\tsha256:" $1}' | LC_ALL=C sort > "$RUNNER_TEMP/local-assets"
+          diff -u "$RUNNER_TEMP/local-assets" "$RUNNER_TEMP/remote-assets"
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest

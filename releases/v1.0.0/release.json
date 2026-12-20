@@ -1,0 +1,9 @@
+{
+  "commit": "c6c382ad2b7aa48bd8ea9b4979af2c1e0fc83fcb",
+  "pcrs": {
+    "PCR0": "dd7310665b46f3a72ba92befb6687d156fb83bb370b513d50b7ce02b6dcced241e0cff3b6d6535588644078c369ac610",
+    "PCR1": "0d6cca16c29c40d47eb5611714ab9a296bf8610fe9b93b813c31270e9bddb5478d8b614a6e8365f70cdf86331a427e77",
+    "PCR2": "38cb90dd15ed5e338de655fd968c6f8d7817202129d49795f941972cef8396f79c1184c130be79ac57a3eec259be3fa3"
+  },
+  "sourceUrl": "https://github.com/NoirWallet/zero-indexer-shim-nitro"
+}
