@@ -55,8 +55,13 @@ class ArtifactReview(unittest.TestCase):
         with patch.object(ci,'ROOT',self.root), patch.object(ci.subprocess,'check_output',
                 side_effect=[self.commit+'\n','']), patch.dict(os.environ,
                 GITHUB_REPOSITORY='example/repro', GITHUB_REF='refs/heads/main',
-                GITHUB_SHA=self.commit, GITHUB_STEP_SUMMARY=str(self.root/'summary')), redirect_stdout(StringIO()):
+                GITHUB_SHA=self.commit, GITHUB_STEP_SUMMARY=str(self.root/'summary')), redirect_stdout(StringIO()) as stdout:
             ci.main()
+        annotation = stdout.getvalue().splitlines()[0]
+        prefix = '::notice title=Unsigned StageX comparison::'
+        self.assertTrue(annotation.startswith(prefix))
+        self.assertEqual(dict(field.split('=') for field in annotation[len(prefix):].split()),
+                         dict(commit=self.commit, eifSha256=sha(self.a/'candidate.eif'), **self.pcrs))
         out = self.root/'out/review'
         data = json.loads((out/'unsigned-baseline.json').read_text())
         self.assertEqual(data,dict(commit=self.commit,sourceUrl='https://github.com/example/repro',pcrs=self.pcrs))

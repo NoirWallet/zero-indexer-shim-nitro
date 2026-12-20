@@ -23,6 +23,8 @@ The workflow uses standard Ubuntu runners with read-only repository access and p
 3. Two other runners use separate clean checkouts and Docker builds without build caches. Each builds `config/production.json` without launching it. Nitro CLI reads the EIF in a container with networking disabled. Each job checks the embedded Shim and environment, then uploads `image-a-<commit>` or `image-b-<commit>` for three days.
 4. After all three build jobs succeed, a fresh checkout reads the two artifacts as data. It checks the commit, profile, configuration and input hashes, parses EIF sections and recomputes PCR0/1/2. Both CLI records must agree with the files. The EIF files must also be byte-identical. Compare the PCRs in the job summary with an independently authenticated deployment record.
 
+For a public run, the comparison check also emits an **Unsigned StageX comparison** notice with the full commit, EIF SHA-256 and PCR0/1/2. Reviewers can read these values without downloading executable files. Check the run conclusion and commit before comparing the values with an independent rebuild.
+
 The final artifact, `unsigned-review-<commit>`, lasts seven days. It contains both sets of input, configuration, measurement and CLI records, the comparison and an **unsigned** baseline proposal. Treat these as review material. Neither a green workflow nor the baseline proposal establishes monitor approval. For release, follow the [release checks](OPERATIONS.md) from a reviewed, publicly accessible commit and authenticate the published baseline separately. A production release must use the measurements from the exact production build.
 
 ## Local checks

@@ -1,5 +1,7 @@
 # Zero Indexer Shim for AWS Nitro Enclaves
 
+[![Test and reproduce the Nitro EIF](https://github.com/NoirWallet/zero-indexer-shim-nitro/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/NoirWallet/zero-indexer-shim-nitro/actions/workflows/verify.yml)
+
 [简体中文](README.zh-CN.md) · [Build and deployment](docs/OPERATIONS.md) · [Trial results](docs/RESULTS.md) · [ZecBlock integration](docs/ZECBLOCK.md)
 
 This repository adds native AWS Nitro attestation to the [Shielded Labs Zero Indexer Shim v0.2.0](https://github.com/ShieldedLabs/zero-indexer/tree/29192deab896fb36175f2da1163ccc61f7e31ef5) used by Noir Wallet. A client can challenge the enclave, check the TLS certificate on its own connection, and compare the signed measurements with an independently rebuilt image. Verification requires Node.js and OpenSSL, with no AWS account, wallet or paid attestation service.

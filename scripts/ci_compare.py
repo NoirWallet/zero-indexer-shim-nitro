@@ -92,6 +92,16 @@ def main():
     summary.append('```')
     with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a') as file:
         print('\n'.join(summary), file=file)
+    # Check annotations are readable through the public Checks API even when
+    # the reader cannot download the workflow's artifacts. Emit fixed keys only.
+    values = {'commit': commit, 'eifSha256': report['sha256']}
+    for key in ('PCR0', 'PCR1', 'PCR2'):
+        value = report['pcrs'][key]
+        if not re.fullmatch('[a-f0-9]{96}', value) or int(value, 16) == 0:
+            raise SystemExit('invalid review measurement')
+        values[key] = value
+    print('::notice title=Unsigned StageX comparison::' +
+          ' '.join(f'{k}={v}' for k, v in values.items()))
     print(json.dumps(report, sort_keys=True, indent=2))
 
 
