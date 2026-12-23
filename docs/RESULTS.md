@@ -2,7 +2,35 @@
 
 以下记录区分开发机模拟、运营方回传的实机结果和外部独立复现。文中 `out/` 路径为本地审计材料，不随源码发布。
 
-## v1.0.0 正式发布记录
+## v1.1.0 生产验收（2026-12-23）
+
+[正式版本](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/tag/v1.1.0) 使用 [Shielded Labs v0.3.0](https://github.com/ShieldedLabs/zero-indexer/tree/15206e145c70f9e8ac7a57cd6a470ef6a037779e)。两台独立运行器在 [StageX 构建](https://github.com/NoirWallet/zero-indexer-shim-nitro/actions/runs/51339591511) 中生成逐字节相同的 EIF。项目方复算了两份镜像的 CRC、PCR 与 SHA-256，并用 Nitro CLI 交叉核验。与 v1.0.0 相比，应用文件中仅 `rootfs/shim` 变化，镜像版本字段也已更新。内核、启动器、网络组件和 `shim.env` 保持一致。
+
+| 项目 | 核验值 |
+| --- | --- |
+| [部署提交](https://github.com/NoirWallet/zero-indexer-shim-nitro/tree/3d28e338b9babb861057f4e47e40efff0acf4e99) | `3d28e338b9babb861057f4e47e40efff0acf4e99` |
+| [EIF SHA-256](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/download/v1.1.0/EIF.SHA256) | `03bd360b856380c1840808f760536b6c2aa62e7c5d41bd0ca9b9f547d8b25754` |
+| [release.json SHA-256](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/download/v1.1.0/release.json) | `174cf6f71e87951b49b0fa5badc07a2ae82b18f591d998c7ed3e992a5cb59c8a` |
+| PCR0 | `6684106582269dbf3332cf6e79114f4174a0e6e6bf8ac6c4b363c31513ccc851925d5eb1b284053ed72f8c2662deb51c` |
+| PCR1 | `0d6cca16c29c40d47eb5611714ab9a296bf8610fe9b93b813c31270e9bddb5478d8b614a6e8365f70cdf86331a427e77` |
+| PCR2 | `5c85f128fb0dca2d3b4174e3352bcb6a982066bc63a23dacff15348310478b5ebffa22452bf498b37315c1211458e8f9` |
+
+[发布工作流](https://github.com/NoirWallet/zero-indexer-shim-nitro/actions/runs/51344890618) 在 [发布分支提交](https://github.com/NoirWallet/zero-indexer-shim-nitro/tree/2cff6e2495096b4fb8074fc6f5d602036461b5ec) 上签发了五份元数据的证明。下载[验签与复现说明](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/download/v1.1.0/REPRODUCE.md)和[签名证明](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/download/v1.1.0/provenance.json)核实来源。EIF 文件本身未签名。发布附件记录的是构建时的状态，实机验收随后完成。
+
+| 检查 | 结果 |
+| --- | --- |
+| 本地回归 | Shim 与 wire 共 297 项通过、3 项按默认设置忽略。Python 49 项通过，固定版 ZecBlock 回环模拟测试 4 组通过 |
+| NU8 模拟 | V5、V6、V7 样本按预期到达模拟 Hub。对相同的 NU8 V5、V6 查询样本，v1.0.0 返回 NOT_FOUND 和 HTTP 503，v1.1.0 返回预期交易和 HTTP 200 |
+| 首次切换 | 旧服务停止任务完成，但其停止命令返回 1。控制器中止切换，自动恢复 v1.0.0，并重新核对恢复后的实例和文件 |
+| 单机重试 | 运营方回传 `production_committed`。运行态 PCR 匹配，持久配置生效，健康任务成功，健康定时器恢复 |
+| 确认前公网检查 | 16:57:16 和 16:58:16 UTC 两轮通过 |
+| 确认后公网检查 | 16:59:15 UTC 和原 10 分钟保护窗口结束后的 17:07:51 UTC 均通过，HTTP/2 200。各轮叶证书指纹一致 |
+
+每轮包含两个独立随机挑战及项目方运行的[固定版 ZecBlock 观察器](ZECBLOCK.md)。三次检查均返回 `verified`、`matched` 和 `published_match`。核对了各连接的叶证书一致性，使用第二个随机数验证首份证据时按预期拒绝了重放。
+
+实机观测仅覆盖受测连接。本次维护没有发送真实钱包交易，未验证主机重启自启、完整 ACME 续签周期或 v1.1.0 正式提交后的实机回退。监控方独立重建和正式收录仍待确认。
+
+## v1.0.0 正式发布记录（历史）
 
 [正式版本](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/tag/v1.0.0) 对应 [StageX 源码](https://github.com/NoirWallet/zero-indexer-shim-nitro/tree/c6c382ad2b7aa48bd8ea9b4979af2c1e0fc83fcb)。核对 [GitHub 发布证明](https://github.com/NoirWallet/zero-indexer-shim-nitro/actions/runs/50655448943) 和[复现说明](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/download/v1.0.0/REPRODUCE.md) 后使用 [release.json](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/download/v1.0.0/release.json)。[元数据工作流源码](https://github.com/NoirWallet/zero-indexer-shim-nitro/tree/16738ea1b791109ed35c986a9b1eb07dd15bfd3c) 与被度量的部署提交分别记录，便于核对签署者和软件版本。
 

@@ -1,6 +1,6 @@
 # 构建、验收与运维
 
-**生产单机已部署 [v1.0.0](RESULTS.md)。** 原始 EIF 和启动器保留用于恢复。下方独立主机的激活和回滚命令不适用于该主机。[单机试运行记录](SINGLE_HOST.md)中的一次性命令已经失效。
+**生产单机已部署 [v1.1.0](RESULTS.md)。** 保留 v1.0.0 的镜像和启动管理程序用于应急。v1.0.0 无法正确处理 NU8 分支，回退后即使健康检查暂时返回 200，也要单独评估业务兼容性。下方独立主机的激活和回滚命令不适用于该主机。[单机试运行记录](SINGLE_HOST.md)中的一次性命令已经失效。
 
 ## 迁移前的生产快照
 
@@ -41,7 +41,7 @@ PROFILE=mac-cross scripts/reproduce.sh config/production.json out/production-rev
 python3 -B -m scripts.check_routes out/production-review/a --observed out/production-inspection.json
 ```
 
-本轮使用 mac-cross。两种工具链各自建立度量，禁止混用。mac-cross 在专用固定路径 `/private/tmp/noir-indexer-v020-musl` 下串行编译，每轮创建独立目录，退出时移回当前构建工作区。若中断后有残留，先确认没有另一轮构建在运行。每轮 Rust target、Go cache 和检出的源码独立。可通过 CARGO_HOME 指定预取并由锁文件校验的依赖缓存。临时输出在 .work 内。
+v1.1.0 使用 StageX。按[正式版本的复现步骤](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/download/v1.1.0/REPRODUCE.md)和受信基线复核生产构建。两种工具链各自建立度量，禁止混用。mac-cross 在专用固定路径 `/private/tmp/noir-indexer-v030-musl` 下串行编译，每轮创建独立目录，退出时移回当前构建工作区。若中断后有残留，先确认没有另一轮构建在运行。每轮 Rust target、Go cache 和检出的源码独立。可通过 CARGO_HOME 指定预取并由锁文件校验的依赖缓存。临时输出在 .work 内。
 
 - 使用 git archive 检出三个明确提交，核对提交及原版 EXPECTED_SHA256。补丁中的 Cargo.lock 变化只增加 SDK、half、serde_cbor 和直接依赖。可用 `bash -c 'source scripts/sources.sh; prepare "$work/review-tree" full'` 查看含原版可选特性的完整补丁树。
 - 默认 StageX 使用上游 Containerfile 的 export 阶段、pallet-rust 1.96.0 digest `sha256:abe9b95c93a5afa271f69fcd5eb18c8cd405fe5df6491a63c9418e3a170573dc`、固定 frontend、静态 musl、SOURCE_DATE_EPOCH=1、禁用编译缓存。原版对照保留默认 mixnet-driver，候选直连版本仅选默认 Rust 特性。原版重新构建需要 Nym 的 Git 依赖和较多磁盘。
