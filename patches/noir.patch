@@ -1,5 +1,5 @@
 diff --git a/shim/Cargo.lock b/shim/Cargo.lock
-index f27301f..138e093 100644
+index 5c57588..049f54c 100644
 --- a/shim/Cargo.lock
 +++ b/shim/Cargo.lock
 @@ -533,6 +533,20 @@ dependencies = [
@@ -36,7 +36,7 @@ index f27301f..138e093 100644
  [[package]]
  name = "halo2_gadgets"
  version = "0.6.0"
-@@ -7482,6 +7502,16 @@ dependencies = [
+@@ -7489,6 +7509,16 @@ dependencies = [
   "serde_core",
  ]
  
@@ -53,7 +53,7 @@ index f27301f..138e093 100644
  [[package]]
  name = "serde_core"
  version = "1.0.229"
-@@ -10229,6 +10259,7 @@ dependencies = [
+@@ -10239,6 +10269,7 @@ dependencies = [
  name = "zero-indexer-shim"
  version = "0.1.0"
  dependencies = [
@@ -61,7 +61,7 @@ index f27301f..138e093 100644
   "base64 0.22.1",
   "bytes",
   "clap",
-@@ -10252,6 +10283,7 @@ dependencies = [
+@@ -10262,6 +10293,7 @@ dependencies = [
   "rustls-pki-types",
   "serde",
   "serde_json",
@@ -70,10 +70,10 @@ index f27301f..138e093 100644
   "tokio-rustls 0.26.4",
   "tokio-stream",
 diff --git a/shim/Cargo.toml b/shim/Cargo.toml
-index 3269883..fa396fa 100644
+index 67063da..58a933e 100644
 --- a/shim/Cargo.toml
 +++ b/shim/Cargo.toml
-@@ -45,6 +45,9 @@ mixnet-localnet = ["mixnet-driver", "dep:nym-topology"]
+@@ -50,6 +50,9 @@ unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
  too_many_arguments = "allow"
  
  [dependencies]
@@ -82,8 +82,8 @@ index 3269883..fa396fa 100644
 +
  # The real Zcash parser, pinned to the exact crates.io release. The default
  # feature set is empty and V6/Ironwood support is unconditional in this release.
- zebra-chain = "=15.0.0"
-@@ -130,6 +133,9 @@ ed25519-zebra-4 = { package = "ed25519-zebra", version = "4", default-features =
+ zebra-chain = "=20.0.0"
+@@ -138,6 +141,9 @@ ed25519-zebra-4 = { package = "ed25519-zebra", version = "4", default-features =
  # local mixnet instead of the default network. Never in the production driver.
  nym-topology = { git = "https://github.com/nymtech/nym", tag = "nym-binaries-v2026.15-bydgoszcz", features = ["persistence"], optional = true }
  
@@ -93,9 +93,9 @@ index 3269883..fa396fa 100644
  [dev-dependencies]
  # test-util only: `pause`/`advance` let the client-lifecycle tests drive a
  # rotation schedule in microseconds instead of waiting out real minutes.
-@@ -145,9 +151,6 @@ zebra-chain = { version = "=15.0.0", features = ["proptest-impl"] }
- orchard = "0.16"
- zcash_protocol = "0.11"
+@@ -153,9 +159,6 @@ zebra-chain = { version = "=20.0.0", features = ["proptest-impl"] }
+ orchard = "=0.17.0"
+ zcash_protocol = "=0.12.0"
  hex = "0.4"
 -# Encodes and decodes grpc-web-text bodies in tests/grpc_web.rs. Already in the
 -# tree through tonic-web.
@@ -104,7 +104,7 @@ index 3269883..fa396fa 100644
  # A REAL gRPC stack on both ends of the shim for tests/grpc_transparency.rs: a
  # tonic server standing in for lightwalletd or Zaino, and a tonic client
 diff --git a/shim/src/config.rs b/shim/src/config.rs
-index 3f41af7..83405b4 100644
+index fb1ed51..26dcab8 100644
 --- a/shim/src/config.rs
 +++ b/shim/src/config.rs
 @@ -243,6 +243,10 @@ pub struct Config {
@@ -143,10 +143,10 @@ index 3f41af7..83405b4 100644
      pub fn hub_selection(&self) -> Result<HubSelection, ConfigError> {
          // Empty entries are dropped, not diagnosed. `ZIS_HUB_NYM=` reaches
 diff --git a/shim/src/lib.rs b/shim/src/lib.rs
-index dbfc927..648430f 100644
+index fd89d10..6914fd2 100644
 --- a/shim/src/lib.rs
 +++ b/shim/src/lib.rs
-@@ -39,6 +39,7 @@
+@@ -44,6 +44,7 @@
  
  #![forbid(unsafe_code)]
  
@@ -213,7 +213,7 @@ index ad42474..68d4491 100644
          tracing::warn!(
              "Caution attestation relay DISABLED: /attestation and \
 diff --git a/shim/src/proxy.rs b/shim/src/proxy.rs
-index 58ac2b2..9223a9e 100644
+index e60310a..45f649c 100644
 --- a/shim/src/proxy.rs
 +++ b/shim/src/proxy.rs
 @@ -662,6 +662,7 @@ where
@@ -386,3 +386,76 @@ index 438207e..f7d4676 100644
 +#[cfg(test)]
 +#[path = "attestation_tls_test.rs"]
 +mod attestation_tls_test;
+diff --git a/shim/tests/divert.rs b/shim/tests/divert.rs
+index 9afc1da..b1643fe 100644
+--- a/shim/tests/divert.rs
++++ b/shim/tests/divert.rs
+@@ -1091,3 +1091,68 @@ async fn a_retired_format_with_a_trailing_byte_is_refused_and_reaches_neither_hu
+         "the operator was dialled"
+     );
+ }
++
++// Local parsing and routing fixtures only. Changing a branch ID does not
++// produce a signed transaction. Both peers are loopback mocks.
++#[tokio::test]
++async fn noir_nu8_v5_v6_v7_reach_the_hub_in_broadcast_only_mode() {
++    use zebra_chain::{
++        amount::Amount,
++        block::Height,
++        serialization::ZcashSerialize,
++        transaction::{Hash, LockTime, Transaction},
++        transparent::{OutPoint, Output, PqInput, Script},
++    };
++    use zero_indexer_shim::classify::{classify_with_evidence, Class};
++
++    let branch = 0x42E1_3092u32.to_le_bytes();
++    let with_branch = |raw: &[u8]| {
++        let mut bytes = raw.to_vec();
++        bytes[8..12].copy_from_slice(&branch);
++        bytes
++    };
++    let v7 = Transaction::test_v7(
++        vec![],
++        vec![Output {
++            value: Amount::try_from(1_000).unwrap(),
++            lock_script: Script::new(&[0x51]),
++        }],
++        vec![PqInput {
++            outpoint: OutPoint {
++                hash: Hash([1; 32]),
++                index: 0,
++            },
++            sequence: u32::MAX,
++            unlock_script: Script::new(&[0x51; 7800]),
++        }],
++        vec![],
++        LockTime::unlocked(),
++        Height(0),
++    )
++    .zcash_serialize_to_vec()
++    .unwrap();
++
++    let txid = "1122334455667788990011223344556677889900112233445566778899001122";
++    let hub_seen = Arc::new(Mutex::new(None));
++    let hub = spawn_mock_hub(txid, hub_seen.clone()).await;
++    let backend_conns = Arc::new(AtomicUsize::new(0));
++    let backend = spawn_counting_backend(backend_conns.clone()).await;
++    let shim = spawn_broadcast_only_diverting_shim(backend, hub).await;
++    let mut sender = connect_h2(shim).await;
++
++    let v5 = include_bytes!("fixtures/v5_sapling_deshield.bin");
++    for (version, raw) in [
++        ("V5", with_branch(v5)),
++        ("V6", with_branch(V6_TRANSPARENT_ONLY)),
++        ("V7", v7),
++    ] {
++        assert_eq!(&raw[8..12], &branch);
++        let evidence = classify_with_evidence(&raw);
++        assert_eq!(evidence.version, version, "{:?}", evidence.error);
++        assert_eq!(evidence.class, Class::Migration);
++        let reply = decode_send_response(&send_tx(&mut sender, shim, &raw).await);
++        assert_eq!(reply.error_code, 0, "{version} {reply:?}");
++        assert_eq!(hub_seen.lock().unwrap().take(), Some(raw));
++        assert_eq!(backend_conns.load(Ordering::SeqCst), 0);
++    }
++}

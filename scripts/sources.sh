@@ -3,10 +3,12 @@ set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 work="$root/.work"
 mkdir -p "$work"
-upstream=29192deab896fb36175f2da1163ccc61f7e31ef5
+upstream=15206e145c70f9e8ac7a57cd6a470ef6a037779e
+upstream_cache=upstream-v030
+upstream_tag=v0.3.0
 nitro=3e87565ead9fe3485aab39ef480d5e6f0635352e
 gvisor=e161590892af8049457a588201bead5788f604fc
-original=ce5eca65d4146cf3fb5fa021c1826d4320e22a26d624f18b97f14a7a5419dadd
+original=a61634fa9df3940e0c50331503d8d65cfff6d1d8e81412335af8223be1b29ffd
 checkout() {
     local dir="$work/$1"
     if [[ ! -d "$dir/.git" ]]; then
@@ -17,7 +19,7 @@ checkout() {
 }
 prepare() {
     mkdir "$1"
-    checkout upstream ShieldedLabs/zero-indexer v0.2.0 "$upstream" "$1"
+    checkout "$upstream_cache" ShieldedLabs/zero-indexer "$upstream_tag" "$upstream" "$1"
     [[ $(cat "$1/shim/deploy/EXPECTED_SHA256") == "$original" ]] || exit 2
     (cd "$1" && GIT_CEILING_DIRECTORIES="$(dirname "$1")" git apply --whitespace=error "$root/patches/noir.patch")
     grep -q 'pub nitro_attestation: bool' "$1/shim/src/config.rs"

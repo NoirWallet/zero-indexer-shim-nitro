@@ -11,8 +11,9 @@ for name in ('nym-sdk', 'nym-topology', 'ed25519-zebra-4', 'mixnet-driver', 'mix
     if sum(line.startswith(prefix) for line in text.splitlines()) != 1:
         raise ValueError(name)
     text = '\n'.join(line for line in text.splitlines() if not line.startswith(prefix)) + '\n'
-text = text.replace('[lints.clippy]', '''[lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("mixnet-driver", "mixnet-localnet"))'] }
-
-[lints.clippy]''')
+# Keep v0.3.0's Kani lint configuration and declare the disabled feature names.
+marker = "check-cfg = ['cfg(kani)']"
+if text.count(marker) != 1:
+    raise ValueError('unexpected upstream lint configuration')
+text = text.replace(marker, '''check-cfg = ['cfg(kani)', 'cfg(feature, values("mixnet-driver", "mixnet-localnet"))']''')
 manifest.write_text(text)

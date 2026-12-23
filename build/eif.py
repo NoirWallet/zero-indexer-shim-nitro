@@ -103,7 +103,7 @@ def build(blobs, binaries, config, out):
         files['rootfs/'+name] = (0o755, data)
     dirs = ['rootfs'] + ['rootfs/'+d for d in ('dev','etc','proc','run','sys','tmp','var')]
     app = archive(dirs, files)
-    meta = dict(ImageName='noir-shim', ImageVersion='0.2.0-nitro',
+    meta = dict(ImageName='noir-shim', ImageVersion='0.3.0-nitro',
                 BuildMetadata=dict(BuildTime='1970-01-01T00:00:01Z', BuildTool='noir-eif',
                                    BuildToolVersion='1', OperatingSystem='Linux',
                                    KernelVersion='4.14.256-209.484.amzn2.x86_64'),
