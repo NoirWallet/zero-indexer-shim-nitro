@@ -2,13 +2,15 @@
 
 [English](README.md)
 
-目标入口为 `https://tee.zknoir.com/attestation`。当前实现使用 [ShieldedLabs v0.2.0](https://github.com/ShieldedLabs/zero-indexer/tree/29192deab896fb36175f2da1163ccc61f7e31ef5) 的固定提交、[补丁](patches/noir.patch)和 [Rust 模块](shim/src/attestation.rs)。无需 Caution 账户、bootproofd、第二个 TLS 端点或付费 API。
+目标入口为 `https://tee.zknoir.com/attestation`。当前源码使用 [Shielded Labs v0.3.0](https://github.com/ShieldedLabs/zero-indexer/tree/15206e145c70f9e8ac7a57cd6a470ef6a037779e) 的固定提交、[补丁](patches/noir.patch)和 [Rust 模块](shim/src/attestation.rs)。无需 Caution 账户、bootproofd、第二个 TLS 端点或付费 API。
+
+**NU8 候选版本**支持解析 NU8 分支的 V5、V6、V7 交易。按[上游变更说明](https://github.com/ShieldedLabs/zero-indexer/blob/v0.3.0/CHANGELOG.md)，配置 Hub 后，Shim 会在本地拒绝无法解析的交易，并将超过 Hub 帧上限的纯透明花费转发至后端。复现已部署的 Noir v1.0.0 时请检出 v1.0.0 标签，该版本基于上游 v0.2.0。
 
 **[v1.0.0 已发布](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/tag/v1.0.0)。** 请按[验签及复现说明](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/download/v1.0.0/REPRODUCE.md) 核实 [StageX 版本基线](https://github.com/NoirWallet/zero-indexer-shim-nitro/releases/download/v1.0.0/release.json)。固定源码为 [`c6c382ad2b7aa48bd8ea9b4979af2c1e0fc83fcb`](https://github.com/NoirWallet/zero-indexer-shim-nitro/tree/c6c382ad2b7aa48bd8ea9b4979af2c1e0fc83fcb)。
 
 **v1.0.0 已于 2026-12-20 部署到 `tee.zknoir.com`。** 当日 18:03 和 18:12 UTC 的两轮公网复检中，每轮两次随机挑战和固定版本的 ZecBlock 观察器均通过 Nitro 证据校验和 TLS 绑定检查，返回 `published_match`。详见[验收记录](docs/RESULTS.md)。ZecBlock 维护者独立复现和正式收录尚未确认。
 
-[config/production.json](config/production.json) 沿用运营方从原 EIF 提取的 Hub、后端、域名和 8080 监听端口。公网 443 由 gvproxy 透传到 Enclave 内的 rustls。Shim 通过 Nitro NSM 生成证明，交易仍按原有策略发往 hub.zcash.caution.co。
+[config/production.json](config/production.json) 沿用运营方从原 EIF 提取的 Hub、后端、域名和 8080 监听端口。公网 443 由 gvproxy 透传到 Enclave 内的 rustls。Shim 通过 Nitro NSM 生成证明，需要经 Hub 处理的交易发往 hub.zcash.caution.co。
 
 `out/production-candidate/` 是按生产静态配置离线生成的候选，启动后具备访问真实业务端点和生产 ACME 的能力。单次维护命令不可重复执行，不要用该镜像模拟钱包交易。实验专用的 `config/lab.json` 使用保留地址和 `.invalid`，原实验产物在 `out/candidate/`。隔离实机验证应另用测试域名和测试路由构建。
 

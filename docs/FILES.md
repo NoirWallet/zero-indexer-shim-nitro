@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | .github/workflows | `verify.yml` | 自动测试、原版核验、双机 StageX 构建和对比 |
 | 根目录 | `.gitattributes`、`.gitignore`、`README.md`、`README.zh-CN.md` | 排除缓存产物，使用与设计说明 |
-| patches | `noir.patch` | 相对上游固定提交的修改，涉及 shim/Cargo.toml、shim/Cargo.lock、shim/src/lib.rs、config.rs、main.rs、proxy.rs、tls.rs |
+| patches | `noir.patch` | 相对上游固定提交的修改，涉及 shim/Cargo.toml、shim/Cargo.lock、shim/src/lib.rs、config.rs、main.rs、proxy.rs、tls.rs 和 shim/tests/divert.rs 的 NU8 回环测试 |
 | shim/src | `attestation.rs`、`attestation_tls_test.rs` | 原生证明、输入和设备边界测试、TLS 集成测试 |
 | build | `Cargo.lock`、`direct.py` | 直连配置的固定依赖树与临时 manifest 处理 |
 | build | `eif.py`、`launch.go`、`musl.sh`、`network.sh`、`provenance.py`、`report.py` | 测量配置、EIF、启动器、跨平台编译和构建报告 |
